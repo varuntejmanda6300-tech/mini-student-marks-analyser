@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Marks Analyser</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:25px;font-family:Arial,sans-serif;
+ background:#090b18;color:white;
+}
+.container{max-width:650px;margin:35px auto}
+h1{color:#a78bfa;text-align:center}
+.subtitle{text-align:center;color:#aaa}
+.card{
+ background:#15182b;padding:25px;border-radius:18px;
+ border:1px solid #34304e;box-shadow:0 0 25px #7650b522;
+}
+label{display:block;margin:15px 0 7px;color:#c4b5fd}
+input{
+ width:100%;padding:13px;border-radius:9px;
+ border:1px solid #45415e;background:#0c1020;
+ color:white;font-size:16px;
+}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{
+ width:100%;padding:15px;margin-top:22px;
+ border:0;border-radius:10px;background:#8b5cf6;
+ color:white;font-size:17px;font-weight:bold;cursor:pointer;
+}
+button:hover{background:#7042db}
+#result{
+ display:none;margin-top:22px;padding:20px;
+ background:#101b25;border-radius:12px;line-height:2;
+}
+.error{color:#fca5a5}
+.small{text-align:center;color:#888;font-size:13px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Student Marks Analyser</h1>
+<p class="subtitle">Mini Project | C Programming</p>
+
+<div class="card">
+<h2>Enter Student Details</h2>
+
+<label>Student Name</label>
+<input id="name" placeholder="Enter student name">
+
+<label>Roll Number</label>
+<input id="roll" placeholder="Enter roll number">
+
+<h3>Subject Marks (Out of 100)</h3>
+<div class="grid">
+<div><label>Subject 1</label><input id="m1" type="number" min="0" max="100"></div>
+<div><label>Subject 2</label><input id="m2" type="number" min="0" max="100"></div>
+<div><label>Subject 3</label><input id="m3" type="number" min="0" max="100"></div>
+<div><label>Subject 4</label><input id="m4" type="number" min="0" max="100"></div>
+<div><label>Subject 5</label><input id="m5" type="number" min="0" max="100"></div>
+</div>
+
+<button onclick="analyse()">Analyse Marks</button>
+
+<div id="result"></div>
+</div>
+<p class="small">Powered by C Programming</p>
+</div>
+
+<script>
+async function analyse(){
+ const name=document.getElementById("name").value.trim();
+ const roll=document.getElementById("roll").value.trim();
+ const marks=[];
+
+ for(let i=1;i<=5;i++){
+   const value=document.getElementById("m"+i).value;
+   if(value===""){
+     showError("Please enter all five subject marks.");
+     return;
+   }
+   const mark=Number(value);
+   if(!Number.isInteger(mark)||mark<0||mark>100){
+     showError("Marks must be whole numbers from 0 to 100.");
+     return;
+   }
+   marks.push(mark);
+ }
+
+ if(!name||!roll){
+   showError("Please enter student name and roll number.");
+   return;
+ }
+
+ const box=document.getElementById("result");
+ box.style.display="block";
+ box.textContent="Calculating using C program...";
+
+ try{
+   const response=await fetch("/api/analyze",{
+     method:"POST",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({name,roll,marks})
+   });
+
+   const data=await response.json();
+   if(!response.ok) throw new Error(data.error||"Something went wrong.");
+
+   box.innerHTML=`
+     <h2>Analysis Result</h2>
+     <p><b>Student:</b> ${escapeHTML(data.name)}</p>
+     <p><b>Roll Number:</b> ${escapeHTML(data.roll)}</p>
+     <p><b>Total Marks:</b> ${data.total}/500</p>
+     <p><b>Percentage:</b> ${data.percentage}%</p>
+     <p><b>Grade:</b> ${data.grade}</p>
+     <h3 style="color:${data.result==="PASS"?"#4ade80":"#f87171"}">
+       ${data.result}
+     </h3>`;
+ }catch(error){
+   showError(error.message);
+ }
+}
+
+function showError(message){
+ const box=document.getElementById("result");
+ box.style.display="block";
+ box.innerHTML='<p class="error">'+escapeHTML(message)+'</p>';
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+</script>
+</body>
+</html>
